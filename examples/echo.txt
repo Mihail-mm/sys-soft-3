@@ -1,0 +1,19 @@
+method main()
+var line, n, c, capacity;
+begin
+    capacity := 80;
+    line := alloc(capacity);
+    n := 0;
+    while n < capacity do begin
+        c := getc();
+        if c == 10 || c == 13 || c == 0 then break;
+        line[n] := c;
+        n := n + 1;
+    end;
+    println(n);
+    while n > 0 do begin
+        n := n - 1;
+        putc(line[n]);
+    end;
+    putc(10);
+end;

@@ -1,0 +1,27 @@
+method println(value);
+method main()
+var numbers: array[] of int;
+    i, total: int;
+    value;
+begin
+    numbers := alloc(4);
+    numbers[0] := 12;
+    numbers[1] := 18;
+    numbers[2] := 30;
+    numbers[3] := 0;
+    i := total := 0;
+    while i < len(numbers) && numbers[i] > 0 do begin
+        total := total + gcd(numbers[i], 12);
+        i := i + 1;
+    end;
+    report("sum=", total);
+    report("fact=", factorial(5));
+    value := 42;
+    println(value);
+    value := "stack";
+    println(value);
+    value := total == 24;
+    println(value);
+    value := 'X';
+    println(value);
+end;

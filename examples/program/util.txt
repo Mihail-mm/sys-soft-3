@@ -1,0 +1,5 @@
+method report(label: string, value)
+begin
+    print(label);
+    println(value);
+end;

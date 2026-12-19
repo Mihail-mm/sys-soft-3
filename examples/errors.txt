@@ -1,0 +1,5 @@
+method main()
+begin
+    x := 3;
+    print(missing(2));
+end;

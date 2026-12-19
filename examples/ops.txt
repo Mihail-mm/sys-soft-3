@@ -1,0 +1,30 @@
+method sideEffect(): bool
+begin
+    print("unexpected");
+    sideEffect := true;
+end;
+
+method main()
+var i, n, values;
+begin
+    println((0xF0 >> 4) & 0b110);
+    println((1 << 4) | (3 ^ 1));
+    println(~0);
+    println(!false && 3 != 4);
+    println(false && sideEffect());
+    println(true || sideEffect());
+    i := n := 0;
+    repeat begin
+        i := i + 1;
+        if i >= 4 then break;
+        n := n + i;
+    end; while i <= 8;
+    repeat n := n - 1; until n == 4;
+    println(n);
+    values := alloc(2);
+    values[0] := "hi";
+    values[1] := chr(33);
+    println(values);
+    println(type(values));
+    println(-2147483648);
+end;

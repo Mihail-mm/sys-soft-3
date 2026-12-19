@@ -1,0 +1,10 @@
+method main()
+var x, y;
+begin
+    x := read();
+    y := read();
+    println(x + y);
+    println(x / y);
+    println(x % y);
+    println(x < y);
+end;

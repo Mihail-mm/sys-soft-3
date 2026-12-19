@@ -1,0 +1,19 @@
+method fib(n: int): int
+begin
+    if n < 2 then fib := n;
+    else fib := fib(n - 1) + fib(n - 2);
+end;
+
+method main()
+var n, i;
+begin
+    n := read();
+    if n < 0 || n > 12 then println("expected 0..12");
+    else begin
+        i := 0;
+        while i <= n do begin
+            println(fib(i));
+            i := i + 1;
+        end;
+    end;
+end;

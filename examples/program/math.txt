@@ -1,0 +1,11 @@
+method gcd(a: int, b: int): int
+begin
+    if b == 0 then gcd := a;
+    else gcd := gcd(b, a % b);
+end;
+
+method factorial(n: int): int
+begin
+    if n <= 1 then factorial := 1;
+    else factorial := n * factorial(n - 1);
+end;

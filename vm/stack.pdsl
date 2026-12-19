@@ -1,0 +1,331 @@
+architecture stackvm {
+    registers:
+        storage ip [32];
+        storage sp [32];
+        storage fp [32];
+        storage hp [32];
+        storage inp [32];
+        storage outp [32];
+        storage tmp [32];
+        storage tag [32];
+        storage addr [32];
+
+    memory:
+        range code [0x0000 .. 0xffff] {
+            cell = 8;
+            endianess = little-endian;
+            granularity = 1;
+        }
+        range ram [0x0000 .. 0xfffff] {
+            cell = 8;
+            endianess = little-endian;
+            granularity = 1;
+        }
+
+    instructions:
+        encode word field = immediate [32];
+
+        // Each cell on the operand stack holds a 32-bit value and a 32-bit type.
+        instruction boot = { 0000 0001, word as val } {
+            sp = 524288;
+            fp = sp;
+            hp = val;
+            ip = ip + 5;
+        };
+
+        instruction push = { 0000 0010, word as val } {
+            ram:4[sp] = val;
+            ram:4[sp + 4] = 0;
+            sp = sp + 8;
+            ip = ip + 5;
+        };
+
+        instruction dup = { 0000 0011 } {
+            ram:4[sp] = ram:4[sp - 8];
+            ram:4[sp + 4] = ram:4[sp - 4];
+            sp = sp + 8;
+            ip = ip + 1;
+        };
+
+        instruction drop = { 0000 0100 } {
+            sp = sp - 8;
+            ip = ip + 1;
+        };
+
+        instruction mark = { 0000 0101, word as val } {
+            ram:4[sp - 4] = val;
+            ip = ip + 5;
+        };
+
+        instruction kind = { 0000 0110 } {
+            ram:4[sp - 8] = ram:4[sp - 4];
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction load = { 0000 0111, word as val } {
+            addr = fp + val;
+            ram:4[sp] = ram:4[addr];
+            ram:4[sp + 4] = ram:4[addr + 4];
+            sp = sp + 8;
+            ip = ip + 5;
+        };
+
+        instruction store = { 0000 1000, word as val } {
+            addr = fp + val;
+            sp = sp - 8;
+            ram:4[addr] = ram:4[sp];
+            ram:4[addr + 4] = ram:4[sp + 4];
+            ip = ip + 5;
+        };
+
+        instruction add = { 0000 1001 } {
+            sp = sp - 8;
+            ram:4[sp - 8] = ram:4[sp - 8] + ram:4[sp];
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction sub = { 0000 1010 } {
+            sp = sp - 8;
+            ram:4[sp - 8] = ram:4[sp - 8] - ram:4[sp];
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction mul = { 0000 1011 } {
+            sp = sp - 8;
+            ram:4[sp - 8] = ram:4[sp - 8] * ram:4[sp];
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction quot = { 0000 1100 } {
+            sp = sp - 8;
+            tmp = ram:4[sp - 8];
+            addr = ram:4[sp];
+            tag = tmp ^ addr;
+            if tmp >= 0x80000000 then tmp = 0 - tmp;
+            if addr >= 0x80000000 then addr = 0 - addr;
+            tmp = tmp / addr;
+            if tag >= 0x80000000 then tmp = 0 - tmp;
+            ram:4[sp - 8] = tmp;
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction rem = { 0000 1101 } {
+            sp = sp - 8;
+            tmp = ram:4[sp - 8];
+            addr = ram:4[sp];
+            tag = tmp;
+            if tmp >= 0x80000000 then tmp = 0 - tmp;
+            if addr >= 0x80000000 then addr = 0 - addr;
+            tmp = tmp % addr;
+            if tag >= 0x80000000 then tmp = 0 - tmp;
+            ram:4[sp - 8] = tmp;
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction band = { 0000 1110 } {
+            sp = sp - 8;
+            ram:4[sp - 8] = ram:4[sp - 8] & ram:4[sp];
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction bor = { 0000 1111 } {
+            sp = sp - 8;
+            ram:4[sp - 8] = ram:4[sp - 8] | ram:4[sp];
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction bxor = { 0001 0000 } {
+            sp = sp - 8;
+            ram:4[sp - 8] = ram:4[sp - 8] ^ ram:4[sp];
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction shl = { 0001 0001 } {
+            sp = sp - 8;
+            ram:4[sp - 8] = ram:4[sp - 8] << ram:4[sp];
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction shr = { 0001 0010 } {
+            sp = sp - 8;
+            ram:4[sp - 8] = ram:4[sp - 8] >> ram:4[sp];
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction eq = { 0001 0011 } {
+            sp = sp - 8;
+            if ram:4[sp - 8] == ram:4[sp] then ram:4[sp - 8] = 1;
+            else ram:4[sp - 8] = 0;
+            ram:4[sp - 4] = 1;
+            ip = ip + 1;
+        };
+
+        instruction ne = { 0001 0100 } {
+            sp = sp - 8;
+            if ram:4[sp - 8] != ram:4[sp] then ram:4[sp - 8] = 1;
+            else ram:4[sp - 8] = 0;
+            ram:4[sp - 4] = 1;
+            ip = ip + 1;
+        };
+
+        instruction lt = { 0001 0101 } {
+            sp = sp - 8;
+            if (ram:4[sp - 8] ^ 0x80000000) < (ram:4[sp] ^ 0x80000000) then ram:4[sp - 8] = 1;
+            else ram:4[sp - 8] = 0;
+            ram:4[sp - 4] = 1;
+            ip = ip + 1;
+        };
+
+        instruction le = { 0001 0110 } {
+            sp = sp - 8;
+            if (ram:4[sp - 8] ^ 0x80000000) <= (ram:4[sp] ^ 0x80000000) then ram:4[sp - 8] = 1;
+            else ram:4[sp - 8] = 0;
+            ram:4[sp - 4] = 1;
+            ip = ip + 1;
+        };
+
+        instruction gt = { 0001 0111 } {
+            sp = sp - 8;
+            if (ram:4[sp - 8] ^ 0x80000000) > (ram:4[sp] ^ 0x80000000) then ram:4[sp - 8] = 1;
+            else ram:4[sp - 8] = 0;
+            ram:4[sp - 4] = 1;
+            ip = ip + 1;
+        };
+
+        instruction ge = { 0001 1000 } {
+            sp = sp - 8;
+            if (ram:4[sp - 8] ^ 0x80000000) >= (ram:4[sp] ^ 0x80000000) then ram:4[sp - 8] = 1;
+            else ram:4[sp - 8] = 0;
+            ram:4[sp - 4] = 1;
+            ip = ip + 1;
+        };
+
+        instruction jmp = { 0001 1001, word as val } {
+            ip = val;
+        };
+
+        instruction jz = { 0001 1010, word as val } {
+            sp = sp - 8;
+            if ram:4[sp] == 0 then ip = val;
+            else ip = ip + 5;
+        };
+
+        instruction call = { 0001 1011, word as val } {
+            ram:4[sp] = fp;
+            ram:4[sp + 4] = ip + 5;
+            sp = sp + 8;
+            fp = sp;
+            ip = val;
+        };
+
+        instruction ret = { 0001 1100, word as val } {
+            tmp = ram:4[sp - 8];
+            tag = ram:4[sp - 4];
+            ip = ram:4[fp - 4];
+            sp = fp - 8;
+            sp = sp - val;
+            fp = ram:4[fp - 8];
+            ram:4[sp] = tmp;
+            ram:4[sp + 4] = tag;
+            sp = sp + 8;
+        };
+
+        instruction getch = { 0001 1101 } {
+            ram:4[sp] = inp;
+            ram:4[sp + 4] = 2;
+            sp = sp + 8;
+            ip = ip + 1;
+        };
+
+        instruction putch = { 0001 1110 } {
+            sp = sp - 8;
+            outp = ram:4[sp];
+            ip = ip + 1;
+        };
+
+        instruction alloc = { 0001 1111 } {
+            tmp = ram:4[sp - 8];
+            ram:4[hp] = tmp;
+            ram:4[sp - 8] = hp;
+            ram:4[sp - 4] = 4;
+            hp = hp + 4 + tmp * 8;
+            ip = ip + 1;
+        };
+
+        instruction length = { 0010 0000 } {
+            addr = ram:4[sp - 8];
+            ram:4[sp - 8] = ram:4[addr];
+            ram:4[sp - 4] = 0;
+            ip = ip + 1;
+        };
+
+        instruction index = { 0010 0001 } {
+            sp = sp - 8;
+            addr = ram:4[sp - 8] + 4 + ram:4[sp] * 8;
+            ram:4[sp - 8] = ram:4[addr];
+            ram:4[sp - 4] = ram:4[addr + 4];
+            ip = ip + 1;
+        };
+
+        instruction setidx = { 0010 0010 } {
+            sp = sp - 16;
+            addr = ram:4[sp - 8] + 4 + ram:4[sp] * 8;
+            ram:4[addr] = ram:4[sp + 8];
+            ram:4[addr + 4] = ram:4[sp + 12];
+            ram:4[sp - 8] = ram:4[sp + 8];
+            ram:4[sp - 4] = ram:4[sp + 12];
+            ip = ip + 1;
+        };
+
+        instruction hlt = { 1111 1111 } {
+        };
+
+    mnemonics:
+        mnemonic boot for boot (val) "{1}";
+        mnemonic push for push (val) "{1}";
+        mnemonic dup ();
+        mnemonic drop ();
+        mnemonic mark for mark (val) "{1}";
+        mnemonic kind ();
+        mnemonic load for load (val) "{1}";
+        mnemonic store for store (val) "{1}";
+        mnemonic add ();
+        mnemonic sub ();
+        mnemonic mul ();
+        mnemonic quot ();
+        mnemonic rem ();
+        mnemonic band ();
+        mnemonic bor ();
+        mnemonic bxor ();
+        mnemonic shl ();
+        mnemonic shr ();
+        mnemonic eq ();
+        mnemonic ne ();
+        mnemonic lt ();
+        mnemonic le ();
+        mnemonic gt ();
+        mnemonic ge ();
+        mnemonic jmp for jmp (val) "{1}";
+        mnemonic jz for jz (val) "{1}";
+        mnemonic call for call (val) "{1}";
+        mnemonic ret for ret (val) "{1}";
+        mnemonic getch ();
+        mnemonic putch ();
+        mnemonic alloc ();
+        mnemonic length ();
+        mnemonic index ();
+        mnemonic setidx ();
+        mnemonic hlt ();
+}
+

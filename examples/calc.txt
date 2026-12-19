@@ -1,0 +1,26 @@
+method calculate(a, op, b)
+begin
+    if op == '+' then calculate := a + b;
+    else if op == '-' then calculate := a - b;
+    else if op == '*' then calculate := a * b;
+    else if op == '/' || op == '%' then begin
+        if b == 0 then calculate := "division by zero";
+        else if op == '/' then calculate := a / b;
+        else calculate := a % b;
+    end;
+    else calculate := "unknown operator";
+end;
+
+method main()
+var n, a, op, b;
+begin
+    n := read();
+    while n > 0 do begin
+        a := read();
+        op := getc();
+        while op == ' ' do op := getc();
+        b := read();
+        println(calculate(a, op, b));
+        n := n - 1;
+    end;
+end;
