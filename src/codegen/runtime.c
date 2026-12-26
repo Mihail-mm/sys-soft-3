@@ -58,7 +58,6 @@ static void print_value(Generator *g) {
     immediate(g, "store", 0);
     emit(g, "jmp", "rt_loop");
 
-    // Keep the magnitude negative so INT32_MIN is representable.
     group(g, "rt_int");
     immediate(g, "load", argument);
     immediate(g, "push", 0);

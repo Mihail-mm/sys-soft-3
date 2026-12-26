@@ -26,7 +26,6 @@ void compile_function(Generator *g, const Function *fn) {
     g->slots = NULL;
     uint32_t arg_bytes = 0;
     for (Variable *v = fn->parameters; v; v = v->next) arg_bytes += CELL_BYTES;
-    // The saved FP and return address occupy one cell above the arguments.
     uint32_t offset = 0u - arg_bytes - CELL_BYTES;
     for (Variable *v = fn->parameters; v; v = v->next) {
         slot(g, v->name, offset);
@@ -46,7 +45,6 @@ void compile_function(Generator *g, const Function *fn) {
     BasicBlock **order = allocate(g->analysis, n * sizeof *order);
     bool *seen = allocate(g->analysis, n * sizeof *seen);
     if (!order || !seen) return;
-    // Reverse postorder keeps the entry first even in the presence of back edges.
     size_t first = n;
     order_blocks(fn->cfg.entry, seen, order, &first);
     for (size_t i = first; i < n; ++i) {

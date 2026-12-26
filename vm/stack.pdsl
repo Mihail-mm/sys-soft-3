@@ -25,7 +25,6 @@ architecture stackvm {
     instructions:
         encode word field = immediate [32];
 
-        // Each cell on the operand stack holds a 32-bit value and a 32-bit type.
         instruction boot = { 0000 0001, word as val } {
             sp = 524288;
             fp = sp;
